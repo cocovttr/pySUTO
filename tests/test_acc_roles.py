@@ -212,7 +212,7 @@ def test_not_exactly_one_content_and_one_gross_valuation_raises(roles):
     spec = copy.deepcopy(COPPER_LABELS)
     for v, role in zip(spec["valuations"], roles):
         v["role"] = role
-    with pytest.raises(ValueError, match="exactly one content and one gross"):
+    with pytest.raises(ValueError, match="exactly one gross and at least one content"):
         AccountingStructure.from_spec(spec, "toy")
 
 
@@ -238,11 +238,28 @@ def test_a_single_valuation_round_trips_through_save_and_load(tmp_path):
     assert loaded.valuation_roles == ValuationRoles(content="Content", gross="Content")
 
 
-def test_three_valuations_still_need_exactly_one_content_and_one_gross():
+def test_several_content_valuations_share_one_gross(tmp_path):
+    """Two components of the same gross mass in one structure (CarIO: fossil and biogenic
+    carbon): the first is ``content``, both are ``contents``, and the roles survive a save."""
+    spec = dict(OWN_LABELS, valuations=[{"name": "Gross", "role": "gross"},
+                                        {"name": "CF",    "role": "content"},
+                                        {"name": "CB",    "role": "content"}], bounds=[])
+    acc  = AccountingStructure.from_spec(spec, "three", storage_dir=str(tmp_path))
+    assert acc.valuation_roles == ValuationRoles(content="CF", gross="Gross",
+                                                 contents=("CF", "CB"))
+    two  = AccountingStructure.from_spec(OWN_LABELS, "two")
+    assert acc.n_edges * 2 == two.n_edges * 3
+    acc.save()
+    loaded = AccountingStructure.load("three", storage_dir=str(tmp_path))
+    _assert_same(loaded, acc)
+    assert loaded.valuation_roles == acc.valuation_roles
+
+
+def test_two_gross_valuations_raise():
     spec = dict(COPPER_LABELS, valuations=[{"name": "Mass", "role": "gross"},
-                                           {"name": "CF",   "role": "content"},
-                                           {"name": "CB",   "role": "content"}])
-    with pytest.raises(ValueError, match="exactly one content and one gross"):
+                                           {"name": "Wet",  "role": "gross"},
+                                           {"name": "CC",   "role": "content"}])
+    with pytest.raises(ValueError, match="exactly one gross and at least one content"):
         AccountingStructure.from_spec(spec, "toy")
 
 

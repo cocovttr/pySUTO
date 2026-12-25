@@ -42,3 +42,14 @@ metal case nothing. Validation runs on build **and** on load (sector→entity 1:
 > binds it to both again. Evidence: the toy case with only `Gross` runs all six stages, every
 > year solved, hard rows closed to 1e-10, the `Gross` PSUT balances per node
 > (`tests/test_toy_single_valuation.py`).
+
+> **Amendment (2026-12-25, branch `feat/several-content-valuations`).** A structure may declare
+> **several `content` valuations** beside its one `gross` valuation: components of the same gross
+> mass that are balanced together (CarIO: fossil and mineral carbon, biogenic carbon). The rule is
+> now exactly one `gross` and at least one `content`, or a single valuation. `valuation_roles.content`
+> stays one label, the first declared, so every module that reads it behaves as before;
+> `valuation_roles.contents` lists all of them. Each content valuation gets its own balances
+> (`MassBalanceBuilder` builds one per node and valuation) and is tied to the gross valuation by
+> its own `concentration` params, whose rows name the valuation in `b_valuation`. Two `gross`
+> valuations still raise. The saved role map keeps one entry per label
+> (`tests/test_acc_roles.py::test_several_content_valuations_share_one_gross`).
